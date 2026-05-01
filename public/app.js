@@ -977,7 +977,7 @@ async function fetchFlightsPayload(center, radiusNm) {
     providers.push(fetchFromConfiguredProxy);
   }
 
-  if (localProxyAvailable()) {
+  if (sameOriginProxyAvailable()) {
     providers.push(fetchFromLocalProxy);
   }
 
@@ -1071,6 +1071,10 @@ async function fetchJson(url) {
 
 function localProxyAvailable() {
   return ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
+}
+
+function sameOriginProxyAvailable() {
+  return configuredApiBase() ? false : !window.location.hostname.endsWith("github.io");
 }
 
 function configuredApiBase() {

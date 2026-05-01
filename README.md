@@ -37,6 +37,21 @@ Commit and push that config change. Without `FLIGHT_API_BASE`, GitHub Pages stil
 
 The map view loads Leaflet from a CDN and uses OpenStreetMap/CARTO for street tiles plus Esri World Imagery for satellite tiles. The UI includes light and dark themes; dark mode swaps the street basemap to CARTO's dark tile set.
 
+## Netlify
+
+Netlify is the easiest production deployment for live data because it can host the static site and the flight proxy together.
+
+1. In Netlify, choose **Add new site > Import an existing project**.
+2. Pick GitHub and select `MatthewOscar/Overhead-Flights`.
+3. Netlify should read `netlify.toml` automatically.
+4. Confirm these settings if asked:
+   - Build command: leave blank
+   - Publish directory: `public`
+   - Functions directory: `netlify/functions`
+5. Deploy the site.
+
+The app will call `/api/flights`, and Netlify redirects that to the serverless function in `netlify/functions/flights.mjs`.
+
 ## Data
 
 The server tries ADSB.lol first, then OpenSky Network as a fallback. Both feeds can be rate-limited or temporarily unavailable, so the UI switches to clearly labeled demo tracks when live data cannot be loaded.
@@ -55,6 +70,11 @@ Your coordinates are sent to the local server and then used to request nearby ai
 ```text
 overhead-flights/
   cloudflare-worker.js
+  netlify/
+    functions/
+      flights.mjs
+      health.mjs
+  netlify.toml
   server.js
   package.json
   public/
