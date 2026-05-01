@@ -268,7 +268,7 @@ async function refreshFlights(options = {}) {
     state.fetchedAt = new Date().toISOString();
     state.isDemo = true;
     syncSelectionToFilter();
-    setStatus("error", `${error.message} Showing demo tracks.`);
+    setStatus("error", flightErrorStatus(error));
   } finally {
     if (requestId === state.activeRequestId) {
       setLoading(false);
@@ -970,10 +970,18 @@ function readSavedOperationFilter() {
 }
 
 async function fetchFlightsPayload(center, radiusNm) {
-  const providers = localProxyAvailable()
-    ? [fetchFromLocalProxy, fetchFromAdsbLolDirect, fetchFromOpenSkyDirect]
-    : [fetchFromAdsbLolDirect, fetchFromOpenSkyDirect];
+  const providers = [];
   const errors = [];
+
+  if (configuredApiBase()) {
+    providers.push(fetchFromConfiguredProxy);
+  }
+
+  if (localProxyAvailable()) {
+    providers.push(fetchFromLocalProxy);
+  }
+
+  providers.push(fetchFromAdsbLolDirect, fetchFromOpenSkyDirect);
 
   for (const provider of providers) {
     try {
@@ -985,21 +993,29 @@ async function fetchFlightsPayload(center, radiusNm) {
 
   return {
     ok: false,
-    error: errors[0] || "Live flight providers did not respond."
+    error: liveDataErrorMessage(errors)
   };
 }
 
+async function fetchFromConfiguredProxy(center, radiusNm) {
+  return fetchFromProxyBase(configuredApiBase(), center, radiusNm);
+}
+
 async function fetchFromLocalProxy(center, radiusNm) {
+  return fetchFromProxyBase("", center, radiusNm);
+}
+
+async function fetchFromProxyBase(baseUrl, center, radiusNm) {
   const params = new URLSearchParams({
     lat: center.lat,
     lon: center.lon,
     radius: radiusNm
   });
-  const response = await fetch(`/api/flights?${params}`);
+  const response = await fetch(`${baseUrl}/api/flights?${params}`);
   const payload = await response.json();
 
   if (!response.ok || !payload.ok) {
-    throw new Error(payload.error || "Local flight proxy unavailable.");
+    throw new Error(payload.error || "Flight proxy unavailable.");
   }
 
   return payload;
@@ -1055,6 +1071,32 @@ async function fetchJson(url) {
 
 function localProxyAvailable() {
   return ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
+}
+
+function configuredApiBase() {
+  return String(window.FLIGHT_API_BASE || "").trim().replace(/\/$/, "");
+}
+
+function liveDataErrorMessage(errors) {
+  if (isStaticHost() && !configuredApiBase()) {
+    return "Live data needs a flight proxy on GitHub Pages.";
+  }
+
+  return errors[0] || "Live flight providers did not respond.";
+}
+
+function isStaticHost() {
+  return window.location.hostname.endsWith("github.io");
+}
+
+function flightErrorStatus(error) {
+  const message = error instanceof Error ? error.message : String(error);
+
+  if (message.includes("Showing demo tracks")) {
+    return message;
+  }
+
+  return `${message} Showing demo tracks.`;
 }
 
 function normalizeAdsbLolAircraft(data, center, radiusNm) {

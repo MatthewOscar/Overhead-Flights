@@ -16,7 +16,24 @@ No package install is required. The project uses only Node's built-in server API
 
 This app can also run as a static GitHub Pages site. The included GitHub Actions workflow publishes the `public/` folder on every push to `main`.
 
-On localhost the app uses the Node proxy at `/api/flights`; on GitHub Pages it skips that proxy and fetches the public ADS-B providers directly from the browser. If a provider blocks browser access or rate-limits requests, the UI falls back to clearly labeled demo tracks.
+On localhost the app uses the Node proxy at `/api/flights`. On GitHub Pages, live flight data needs a small API proxy because the public ADS-B providers do not reliably allow browser requests from `github.io` origins.
+
+### Deploy The Pages Site
+
+1. In the GitHub repo, open **Settings > Pages**.
+2. Set **Source** to **GitHub Actions**.
+3. Push to `main`, or rerun the **Deploy GitHub Pages** workflow from the **Actions** tab.
+4. The site should publish at `https://matthewoscar.github.io/Overhead-Flights/`.
+
+### Enable Live Data On Pages
+
+Deploy `cloudflare-worker.js` as a Cloudflare Worker, then update `public/config.js`:
+
+```js
+window.FLIGHT_API_BASE = "https://your-worker-name.your-subdomain.workers.dev";
+```
+
+Commit and push that config change. Without `FLIGHT_API_BASE`, GitHub Pages still loads the UI but falls back to demo tracks.
 
 The map view loads Leaflet from a CDN and uses OpenStreetMap/CARTO for street tiles plus Esri World Imagery for satellite tiles. The UI includes light and dark themes; dark mode swaps the street basemap to CARTO's dark tile set.
 
@@ -37,9 +54,11 @@ Your coordinates are sent to the local server and then used to request nearby ai
 
 ```text
 overhead-flights/
+  cloudflare-worker.js
   server.js
   package.json
   public/
+    config.js
     index.html
     styles.css
     app.js
