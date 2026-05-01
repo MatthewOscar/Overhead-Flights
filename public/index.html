@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A local flight radar for live aircraft above your current area.">
+    <title>Overhead Flights</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar" aria-label="Flight radar controls">
+        <div>
+          <p class="eyebrow">Local airspace</p>
+          <h1>Overhead Flights</h1>
+        </div>
+
+        <div class="status-strip" aria-live="polite">
+          <span class="signal-dot" id="signalDot"></span>
+          <span id="statusText">Finding your position</span>
+        </div>
+      </header>
+
+      <section class="controls" aria-label="Search controls">
+        <div class="control-group location-controls">
+          <button class="primary-button" id="locateButton" type="button">
+            <span aria-hidden="true">◎</span>
+            Use my location
+          </button>
+          <button class="ghost-button" id="refreshButton" type="button">
+            <span aria-hidden="true">↻</span>
+            Refresh
+          </button>
+        </div>
+
+        <label class="range-control" for="radiusInput">
+          <span>Range</span>
+          <input id="radiusInput" type="range" min="10" max="120" step="5" value="50">
+          <strong id="radiusValue">50 nm</strong>
+        </label>
+
+        <label class="toggle-control" for="autoRefreshInput">
+          <span>Auto refresh</span>
+          <input id="autoRefreshInput" type="checkbox" checked>
+        </label>
+
+        <label class="filter-control" for="operationFilter">
+          <span>Filter</span>
+          <select id="operationFilter">
+            <option value="all">All flights</option>
+            <option value="passenger">Passenger</option>
+            <option value="cargo">Cargo</option>
+            <option value="charter">Charter/private</option>
+            <option value="general">General aviation</option>
+            <option value="helicopter">Helicopter</option>
+            <option value="unknown">Unknown</option>
+          </select>
+        </label>
+
+        <div class="segmented-control theme-control" aria-label="Theme">
+          <button class="is-active" type="button" data-theme-option="light" aria-pressed="true">Light</button>
+          <button type="button" data-theme-option="dark" aria-pressed="false">Dark</button>
+        </div>
+      </section>
+
+      <section class="manual-location" id="manualLocation" aria-label="Manual coordinates">
+        <form id="manualLocationForm">
+          <label>
+            Latitude
+            <input id="latInput" inputmode="decimal" name="lat" placeholder="41.8781" type="text">
+          </label>
+          <label>
+            Longitude
+            <input id="lonInput" inputmode="decimal" name="lon" placeholder="-87.6298" type="text">
+          </label>
+          <button class="dark-button" type="submit">Set location</button>
+        </form>
+      </section>
+
+      <section class="dashboard" aria-label="Flights above your area">
+        <section class="radar-panel" aria-label="Airspace view">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Live airspace</p>
+              <h2 id="viewTitle">Aircraft map</h2>
+            </div>
+            <div class="panel-actions">
+              <div class="segmented-control" aria-label="View mode">
+                <button class="is-active" type="button" data-view-mode="map" aria-pressed="true">Map</button>
+                <button type="button" data-view-mode="radar" aria-pressed="false">Radar</button>
+              </div>
+              <div class="segmented-control" id="basemapControls" aria-label="Map style">
+                <button class="is-active" type="button" data-base-layer="street" aria-pressed="true">Street</button>
+                <button type="button" data-base-layer="satellite" aria-pressed="false">Satellite</button>
+              </div>
+              <p id="sourceText">Waiting for a location</p>
+            </div>
+          </div>
+
+          <div class="update-strip" id="updateStrip" hidden aria-live="polite">
+            <span class="mini-spinner" aria-hidden="true"></span>
+            <span id="updateText">Updating flights</span>
+          </div>
+
+          <div class="map-frame view-pane" id="mapPane">
+            <div id="map" aria-label="Aircraft plotted over your current area"></div>
+            <div class="map-chip" id="mapRangeText">50 nm radius</div>
+          </div>
+
+          <div class="radar-frame view-pane" id="radarPane" hidden>
+            <canvas id="radarCanvas" aria-label="Relative aircraft positions around your location"></canvas>
+            <div class="radar-label north">N</div>
+            <div class="radar-label east">E</div>
+            <div class="radar-label south">S</div>
+            <div class="radar-label west">W</div>
+          </div>
+        </section>
+
+        <aside class="side-panel" aria-label="Flight summary">
+          <div class="stat-grid">
+            <article class="stat-card">
+              <span>Aircraft</span>
+              <strong id="aircraftCount">0</strong>
+            </article>
+            <article class="stat-card">
+              <span>Nearest</span>
+              <strong id="nearestStat">--</strong>
+            </article>
+            <article class="stat-card">
+              <span>Highest</span>
+              <strong id="highestStat">--</strong>
+            </article>
+            <article class="stat-card">
+              <span>Fastest</span>
+              <strong id="fastestStat">--</strong>
+            </article>
+          </div>
+
+          <article class="detail-panel" id="detailPanel">
+            <p class="eyebrow">Selected aircraft</p>
+            <h2>No aircraft selected</h2>
+            <p>Choose a blip or a flight row to inspect the track.</p>
+          </article>
+        </aside>
+      </section>
+
+      <section class="flight-list-section" aria-label="Flight list">
+        <div class="list-heading">
+          <div>
+            <p class="eyebrow">Within range</p>
+            <h2>Flights</h2>
+          </div>
+          <div class="list-meta">
+            <span class="list-update" id="listUpdate" hidden>Updating</span>
+            <p id="locationText">Location pending</p>
+          </div>
+        </div>
+        <div class="flight-list" id="flightList"></div>
+      </section>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="./app.js" type="module"></script>
+  </body>
+</html>

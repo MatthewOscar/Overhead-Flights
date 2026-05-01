@@ -1,0 +1,14 @@
+{
+  "name": "overhead-flights",
+  "version": "1.0.0",
+  "description": "A clean local web app for seeing live flights above your current area.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

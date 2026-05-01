@@ -1,0 +1,44 @@
+# Overhead Flights
+
+A small local web app for seeing aircraft above your current area. The browser asks for your location, the local Node server queries public flight feeds around that point, and the UI renders aircraft on a map, a radar-style view, stats, and flight cards.
+
+## Run
+
+```bash
+npm start
+```
+
+Then open `http://localhost:5173`.
+
+No package install is required. The project uses only Node's built-in server APIs, so Node 18 or newer is enough.
+
+## GitHub Pages
+
+This app can also run as a static GitHub Pages site from the repository root. On localhost it uses the Node proxy at `/api/flights`; on GitHub Pages it skips that proxy and fetches the public ADS-B providers directly from the browser. If a provider blocks browser access or rate-limits requests, the UI falls back to clearly labeled demo tracks.
+
+The map view loads Leaflet from a CDN and uses OpenStreetMap/CARTO for street tiles plus Esri World Imagery for satellite tiles. The UI includes light and dark themes; dark mode swaps the street basemap to CARTO's dark tile set.
+
+## Data
+
+The server tries ADSB.lol first, then OpenSky Network as a fallback. Both feeds can be rate-limited or temporarily unavailable, so the UI switches to clearly labeled demo tracks when live data cannot be loaded.
+
+- ADSB.lol API docs: https://www.adsb.lol/docs/open-data/api/
+- OpenSky REST API docs: https://openskynetwork.github.io/opensky-api/rest.html
+
+The browser also infers a friendlier operator and operation label from the ADS-B callsign and aircraft type, such as `FedEx Express · Cargo`, `Delta Air Lines · Passenger airline`, or `Private operator · Private / business`. These labels are best-effort because raw ADS-B feeds do not always include operator or route metadata.
+
+Use the flight filter to narrow the map, radar, stats, and list to passenger, cargo, charter/private, general aviation, helicopter, or unknown aircraft.
+
+Your coordinates are sent to the local server and then used to request nearby aircraft from the public feed. They are also saved in `localStorage` so the app can reopen quickly.
+
+## Project Structure
+
+```text
+overhead-flights/
+  server.js
+  package.json
+  public/
+    index.html
+    styles.css
+    app.js
+```
