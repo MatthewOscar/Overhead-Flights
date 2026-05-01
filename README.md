@@ -14,7 +14,9 @@ No package install is required. The project uses only Node's built-in server API
 
 ## GitHub Pages
 
-This app can also run as a static GitHub Pages site from the repository root. On localhost it uses the Node proxy at `/api/flights`; on GitHub Pages it skips that proxy and fetches the public ADS-B providers directly from the browser. If a provider blocks browser access or rate-limits requests, the UI falls back to clearly labeled demo tracks.
+This app can also run as a static GitHub Pages site. The included GitHub Actions workflow publishes the `public/` folder on every push to `main`.
+
+On localhost the app uses the Node proxy at `/api/flights`; on GitHub Pages it skips that proxy and fetches the public ADS-B providers directly from the browser. If a provider blocks browser access or rate-limits requests, the UI falls back to clearly labeled demo tracks.
 
 The map view loads Leaflet from a CDN and uses OpenStreetMap/CARTO for street tiles plus Esri World Imagery for satellite tiles. The UI includes light and dark themes; dark mode swaps the street basemap to CARTO's dark tile set.
 
