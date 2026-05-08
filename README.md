@@ -2,6 +2,8 @@
 
 A small local web app for seeing aircraft above your current area. The browser asks for your location, the local Node server queries public flight feeds around that point, and the UI renders aircraft on a map, a radar-style view, stats, and flight cards.
 
+Live site available at https://overheadflights.netlify.app
+
 ## Run
 
 ```bash
